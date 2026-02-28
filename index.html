@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sebastian's World</title>
+  <style>
+    /* ── DARK THEME (default) ── */
+    :root {
+      --body-bg:    #000;
+      --glass-bg:   rgba(255,255,255,0.06);
+      --glass-bd:   rgba(255,255,255,0.09);
+      --glass-sh:   0 8px 40px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.04);
+      --blur:       blur(20px) saturate(150%);
+      --text:       #e2e8f0;
+      --muted:      #4b5563;
+      --accent:     #818cf8;
+      --accent-lt:  #a5b4fc;
+      --accent-dim: rgba(129,140,248,0.15);
+      --danger:     #f87171;
+      --danger-dim: rgba(248,113,113,0.12);
+      --item-bg:    rgba(255,255,255,0.05);
+      --item-bd:    rgba(255,255,255,0.08);
+      --input-bg:   rgba(255,255,255,0.07);
+      --divider:    rgba(255,255,255,0.07);
+    }
+
+    /* ── LIGHT THEME ── */
+    body.light {
+      --body-bg:    #eef2ff;
+      --glass-bg:   rgba(255,255,255,0.78);
+      --glass-bd:   rgba(0,0,0,0.07);
+      --glass-sh:   0 8px 40px rgba(0,0,0,0.08), 0 1px 0 rgba(255,255,255,0.9);
+      --text:       #1e1b4b;
+      --muted:      #9ca3af;
+      --accent:     #6366f1;
+      --accent-lt:  #818cf8;
+      --accent-dim: rgba(99,102,241,0.1);
+      --danger:     #ef4444;
+      --danger-dim: rgba(239,68,68,0.08);
+      --item-bg:    rgba(0,0,0,0.03);
+      --item-bd:    rgba(0,0,0,0.06);
+      --input-bg:   rgba(255,255,255,0.95);
+      --divider:    rgba(0,0,0,0.06);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      background: var(--body-bg);
+      color: var(--text);
+      overflow: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    /* ── GLASS ── */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--glass-bd);
+      border-radius: 20px;
+      box-shadow: var(--glass-sh);
+    }
+
+    /* ── SCREENS ── */
+    .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity 0.4s ease; }
+    .screen.hidden      { opacity: 0; pointer-events: none; }
+    #app-screen.hidden  { display: none; }
+    #home-screen.hidden { display: none; }
+
+    /* ══════════════════════════════════════════════════
+       HOME SCREEN — Sebastian's World
+    ══════════════════════════════════════════════════ */
+    #home-screen {
+      background: #000;
+      overflow: hidden;
+      flex-direction: column;
+    }
+
+    #planet-canvas {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+    }
+
+    .vignette {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(0,0,0,0.75) 100%);
+    }
+
+    .film-grain {
+      position: absolute;
+      inset: -60px; z-index: 3; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.055;
+      animation: grain-anim 0.14s steps(2) infinite;
+    }
+    @keyframes grain-anim {
+      0%   { transform: translate(0,   0); }
+      25%  { transform: translate(-4%, 3%); }
+      50%  { transform: translate( 3%,-4%); }
+      75%  { transform: translate(-2%, 5%); }
+      100% { transform: translate( 5%,-2%); }
+    }
+
+    .letterbox {
+      position: absolute; left: 0; right: 0;
+      z-index: 5; pointer-events: none;
+      background: #000;
+    }
+    .letterbox-top    { top: 0;    height: 70px; }
+    .letterbox-bottom { bottom: 0; height: 70px; }
+
+    .home-content {
+      position: relative; z-index: 6;
+      text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      padding: 70px 24px;
+      animation: home-in 1.2s ease both;
+    }
+    @keyframes home-in {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .home-pretitle {
+      font-size: 0.7rem;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.25);
+    }
+
+    .home-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(2.8rem, 8vw, 5.5rem);
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1.08;
+      text-shadow: 0 0 100px rgba(120,160,255,0.5), 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .home-subtitle {
+      font-size: 0.68rem;
+      letter-spacing: 0.55em;
+      color: rgba(255,255,255,0.2);
+      text-transform: uppercase;
+      margin-top: -4px;
+    }
+
+    .home-enter {
+      margin-top: 28px;
+      padding: 11px 52px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: transparent;
+      color: rgba(255,255,255,0.65);
+      font-family: inherit;
+      font-size: 0.72rem;
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: border-color 0.3s, color 0.3s, box-shadow 0.3s;
+    }
+    .home-enter:hover {
+      border-color: rgba(255,255,255,0.55);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(150,170,255,0.12);
+    }
+
+    /* ══════════════════════════════════════════════════
+       LOGIN SCREEN
+    ══════════════════════════════════════════════════ */
+    .login-card {
+      padding: 44px 40px 40px; width: 380px;
+      text-align: center;
+      animation: float-in 0.5s ease;
+      position: relative;
+    }
+    @keyframes float-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    .login-back {
+      position: absolute; top: 16px; left: 18px;
+      border: none; background: transparent;
+      font-family: inherit; font-size: 0.75rem;
+      color: var(--muted); cursor: pointer;
+      padding: 4px 8px; border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      letter-spacing: 0.02em;
+    }
+    .login-back:hover { color: var(--text); background: var(--item-bg); }
+
+    .login-card h1  { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.4px; margin-bottom: 6px; }
+    .login-sub      { color: var(--muted); font-size: 0.875rem; margin-bottom: 28px; }
+    .error-msg      { font-size: 0.8rem; min-height: 1.2em; margin-bottom: 10px; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+    .shake { animation: shake 0.4s ease; }
+
+    /* Password field with eye toggle */
+    .pw-wrap { position: relative; margin-bottom: 12px; }
+    .pw-wrap .input { margin-bottom: 0; padding-right: 44px; }
+    .pw-eye {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; cursor: pointer; padding: 6px;
+      color: var(--muted); display: flex; align-items: center; justify-content: center;
+      border-radius: 6px; transition: color 0.15s;
+    }
+    .pw-eye:hover { color: var(--text); }
+    .pw-eye svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ── SHARED CONTROLS ── */
+    .input {
+      width: 100%; padding: 11px 14px; border-radius: 12px;
+      border: 1px solid var(--glass-bd); background: var(--input-bg);
+      font-size: 0.95rem; font-family: inherit; color: var(--text);
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s; margin-bottom: 12px;
+    }
+    .input:focus { border-color: var(--accent-lt); box-shadow: 0 0 0 3px var(--accent-dim); }
+    .input::placeholder { color: var(--muted); opacity: 0.7; }
+
+    .btn { width: 100%; padding: 11px; border-radius: 12px; border: none; background: var(--accent); color: white; font-size: 0.925rem; font-family: inherit; font-weight: 500; cursor: pointer; transition: filter 0.15s, transform 0.1s; }
+    .btn:hover  { filter: brightness(1.1); }
+    .btn:active { transform: scale(0.98); }
+    .btn-ghost  { background: var(--item-bg); color: var(--text); border: 1px solid var(--item-bd); }
+
+    /* ══════════════════════════════════════════════════
+       APP LAYOUT
+    ══════════════════════════════════════════════════ */
+    #app-screen { flex-direction: column; align-items: stretch; }
+    .app-wrap   { display: grid; grid-template-rows: auto 1fr; height: 100vh; width: 100vw; padding: 14px; gap: 10px; }
+
+    /* ── NAV ── */
+    .top-nav    { display: flex; align-items: center; padding: 8px 14px; gap: 5px; }
+    .nav-brand-btn {
+      font-weight: 600; font-size: 0.88rem; margin-right: auto;
+      letter-spacing: 0.02em; border: none; background: transparent;
+      color: var(--text); cursor: pointer; padding: 5px 8px; border-radius: 8px;
+      font-family: inherit; transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .nav-brand-btn:hover { background: var(--item-bg); }
+
+    .nav-tabs { display: flex; gap: 3px; }
+    .nav-tab  { padding: 6px 13px; border-radius: 9px; border: none; background: transparent; font-family: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .nav-tab.active             { background: var(--accent-dim); color: var(--accent); font-weight: 500; }
+    .nav-tab:hover:not(.active) { background: var(--item-bg); }
+
+    .theme-btn {
+      padding: 6px 9px; border-radius: 9px; border: none;
+      background: transparent; font-size: 0.95rem; cursor: pointer;
+      transition: background 0.15s; line-height: 1;
+    }
+    .theme-btn:hover { background: var(--item-bg); }
+
+    .signout-btn { padding: 6px 10px; border-radius: 9px; border: none; background: transparent; font-family: inherit; font-size: 0.8rem; color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .signout-btn:hover { background: var(--danger-dim); color: var(--danger); }
+
+    /* ── PANELS ── */
+    .panel        { display: none; height: 100%; overflow: hidden; }
+    .panel.active { display: flex; }
+
+    /* ══ NOTES ══════════════════════════════════════════ */
+    #notes-panel { gap: 10px; }
+
+    .notes-sidebar {
+      width: 240px; flex-shrink: 0;
+      display: flex; flex-direction: column;
+      padding: 14px 8px 14px 12px; gap: 0; overflow: hidden;
+    }
+
+    .sidebar-head { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; padding: 0 4px; flex-shrink: 0; }
+    .sidebar-head-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); margin-right: auto; }
+    .head-btn { padding: 3px 8px; border-radius: 6px; border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 0.72rem; cursor: pointer; transition: background 0.12s, color 0.12s; white-space: nowrap; }
+    .head-btn:hover { background: var(--item-bg); color: var(--text); }
+
+    .folder-tree { flex: 1; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+
+    .folder-row { display: flex; align-items: center; gap: 4px; padding-top: 3px; padding-bottom: 3px; padding-right: 6px; border-radius: 7px; cursor: pointer; user-select: none; }
+    .folder-row:hover { background: var(--item-bg); }
+
+    .f-toggle { font-size: 0.6rem; color: var(--muted); width: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .f-icon   { font-size: 0.8rem; flex-shrink: 0; line-height: 1; }
+    .f-name   { flex: 1; font-size: 0.82rem; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+    .f-actions { display: none; gap: 1px; flex-shrink: 0; }
+    .folder-row:hover .f-actions { display: flex; }
+    .f-btn { padding: 1px 6px; border-radius: 4px; border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 0.7rem; cursor: pointer; transition: background 0.1s, color 0.1s; line-height: 1.8; }
+    .f-btn:hover { background: var(--divider); color: var(--text); }
+
+    .note-row { display: flex; align-items: center; gap: 5px; padding-top: 3px; padding-bottom: 3px; padding-right: 6px; border-radius: 7px; cursor: pointer; user-select: none; }
+    .note-row:hover  { background: var(--item-bg); }
+    .note-row.active { background: var(--accent-dim); }
+
+    .n-bullet { color: var(--muted); font-size: 0.6rem; flex-shrink: 0; }
+    .n-title  { flex: 1; font-size: 0.82rem; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+    .note-row.active .n-title { color: var(--accent-lt); }
+    .n-del    { display: none; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.7rem; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; }
+    .note-row:hover .n-del { display: block; }
+    .n-del:hover { color: var(--danger); }
+
+    .rename-input { flex: 1; min-width: 0; background: transparent; border: none; border-bottom: 1px solid var(--accent); color: var(--text); font-family: inherit; font-size: 0.82rem; outline: none; padding: 0; }
+
+    .notes-main { flex: 1; display: flex; flex-direction: column; padding: 22px 26px; gap: 10px; overflow: hidden; }
+    .note-title-input { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.4px; font-family: inherit; color: var(--text); background: transparent; border: none; outline: none; }
+    .note-title-input::placeholder { color: var(--muted); opacity: 0.4; }
+    .note-body-input  { flex: 1; font-size: 0.925rem; line-height: 1.7; font-family: inherit; color: var(--text); background: transparent; border: none; outline: none; resize: none; }
+    .note-body-input::placeholder  { color: var(--muted); opacity: 0.4; }
+    .editor-bar  { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--divider); }
+    .editor-meta { font-size: 0.72rem; color: var(--muted); }
+    .danger-btn  { padding: 5px 12px; border-radius: 8px; border: none; background: var(--danger-dim); color: var(--danger); font-family: inherit; font-size: 0.78rem; cursor: pointer; transition: filter 0.15s; }
+    .danger-btn:hover { filter: brightness(1.1); }
+
+    /* ── CONTEXT MENU ── */
+    .ctx-menu { position: fixed; z-index: 500; padding: 4px; min-width: 175px; display: none; border-radius: 12px; animation: ctx-in 0.12s ease; }
+    @keyframes ctx-in { from { opacity: 0; transform: scale(0.95) translateY(-4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .ctx-item     { padding: 7px 12px; border-radius: 7px; font-size: 0.82rem; cursor: pointer; color: var(--text); transition: background 0.1s; user-select: none; }
+    .ctx-item:hover   { background: var(--item-bg); }
+    .ctx-danger       { color: var(--danger); }
+    .ctx-danger:hover { background: var(--danger-dim); }
+    .ctx-divider  { height: 1px; background: var(--divider); margin: 3px 4px; }
+
+    /* ── EMPTY STATE ── */
+    .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 8px; color: var(--muted); font-size: 0.875rem; opacity: 0.6; }
+    .empty-icon { font-size: 2rem; }
+
+    /* ══ TASKS ══════════════════════════════════════════ */
+    #tasks-panel { flex-direction: column; }
+    .tasks-wrap  { flex: 1; display: flex; flex-direction: column; padding: 22px 26px; gap: 14px; overflow-y: auto; }
+    .section-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.3px; }
+    .section-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.9px; color: var(--muted); }
+    .add-row { display: flex; gap: 8px; }
+    .add-row .input { flex: 1; margin-bottom: 0; }
+    .add-row .btn   { width: auto; padding: 11px 18px; }
+    .task-list { display: flex; flex-direction: column; gap: 5px; }
+    .task-item { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-radius: 12px; background: var(--item-bg); border: 1px solid var(--item-bd); transition: opacity 0.2s; }
+    .task-item.done { opacity: 0.45; }
+    .task-check { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(129,140,248,0.4); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: transparent; }
+    .task-item.done .task-check { background: var(--accent); border-color: var(--accent); }
+    .check-icon { display: none; color: white; font-size: 10px; }
+    .task-item.done .check-icon { display: block; }
+    .task-text { flex: 1; font-size: 0.9rem; }
+    .task-item.done .task-text { text-decoration: line-through; }
+    .icon-btn { opacity: 0; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.75rem; padding: 3px 7px; border-radius: 6px; transition: opacity 0.15s, color 0.15s; }
+    .task-item:hover .icon-btn { opacity: 1; }
+    .icon-btn:hover { color: var(--danger); }
+
+    /* ══ TRACKER ════════════════════════════════════════ */
+    #tracker-panel { flex-direction: column; }
+    .tracker-wrap  { flex: 1; display: flex; flex-direction: column; padding: 22px 26px; gap: 16px; overflow-y: auto; }
+    .tracker-grid  { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; align-content: start; }
+    .tracker-card  { padding: 18px; border-radius: 16px; background: var(--item-bg); border: 1px solid var(--item-bd); display: flex; flex-direction: column; gap: 12px; transition: transform 0.15s; }
+    .tracker-card:hover { transform: translateY(-2px); }
+    .tc-header { display: flex; align-items: center; justify-content: space-between; }
+    .tc-name   { font-weight: 500; font-size: 0.925rem; }
+    .tc-delete { opacity: 0; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.72rem; padding: 2px 7px; border-radius: 6px; transition: opacity 0.15s, color 0.15s; }
+    .tracker-card:hover .tc-delete { opacity: 1; }
+    .tc-delete:hover { color: var(--danger); }
+    .tc-dots   { display: flex; gap: 5px; align-items: center; }
+    .dot       { width: 7px; height: 7px; border-radius: 50%; background: var(--divider); transition: background 0.2s; }
+    .dot.done  { background: var(--accent); }
+    .dot.today      { width: 9px; height: 9px; border: 2px solid var(--accent); background: transparent; }
+    .dot.today.done { background: var(--accent); }
+    .tc-streak { font-size: 0.78rem; color: var(--muted); }
+    .tc-streak strong { color: var(--accent); font-weight: 600; }
+    .tc-btn { padding: 7px 12px; border-radius: 9px; border: 1.5px solid rgba(129,140,248,0.3); background: transparent; color: var(--accent); font-family: inherit; font-size: 0.8rem; cursor: pointer; transition: all 0.15s; text-align: center; }
+    .tc-btn:hover   { background: var(--accent-dim); }
+    .tc-btn.checked { background: var(--accent); border-color: var(--accent); color: white; }
+    .add-tracker-btn { padding: 18px; border-radius: 16px; border: 1.5px dashed rgba(129,140,248,0.2); background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; color: var(--muted); font-size: 0.85rem; transition: background 0.15s, color 0.15s; }
+    .add-tracker-btn:hover { background: var(--accent-dim); color: var(--accent); }
+
+    /* ── MODAL ── */
+    .modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .modal-wrap.open { opacity: 1; pointer-events: all; }
+    .modal           { width: 360px; padding: 26px; }
+    .modal h3        { font-size: 1rem; font-weight: 600; margin-bottom: 14px; }
+    .modal-actions   { display: flex; gap: 8px; margin-top: 14px; }
+    .modal-actions .btn { flex: 1; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar       { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+<!-- Early theme apply — prevents flash -->
+<script>if(localStorage.getItem('_theme')==='light')document.body.classList.add('light');</script>
+
+<!-- ══════════════════════════════════════════════════
+     HOME SCREEN
+══════════════════════════════════════════════════ -->
+<div class="screen" id="home-screen">
+  <canvas id="planet-canvas"></canvas>
+  <div class="vignette"></div>
+  <div class="film-grain"></div>
+  <div class="letterbox letterbox-top"></div>
+  <div class="letterbox letterbox-bottom"></div>
+  <div class="home-content">
+    <p class="home-pretitle">a personal space for</p>
+    <h1 class="home-title">Sebastian's<br>World</h1>
+    <p class="home-subtitle">notes · tasks · tracker</p>
+    <button class="home-enter" id="home-enter-btn">Enter</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════════════ -->
+<div class="screen hidden" id="login-screen">
+  <div class="glass login-card">
+    <button class="login-back" id="login-back-btn">← back</button>
+    <h1>Sebastian's World</h1>
+    <p class="login-sub" id="login-sub">enter your password</p>
+    <div class="error-msg" id="login-error"></div>
+    <div class="pw-wrap">
+      <input type="password" class="input" id="pw-input" placeholder="password" autocomplete="current-password" />
+      <button class="pw-eye" id="pw-eye" title="Show password" type="button">
+        <svg id="eye-open" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg id="eye-closed" viewBox="0 0 24 24" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      </button>
+    </div>
+    <button class="btn" id="login-btn">unlock</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     APP SCREEN
+══════════════════════════════════════════════════ -->
+<div class="screen hidden" id="app-screen">
+  <div class="app-wrap">
+
+    <nav class="glass top-nav">
+      <button class="nav-brand-btn" id="nav-home-btn">Sebastian's World</button>
+      <div class="nav-tabs">
+        <button class="nav-tab" data-tab="notes">notes</button>
+        <button class="nav-tab" data-tab="tasks">tasks</button>
+        <button class="nav-tab active" data-tab="tracker">tracker</button>
+      </div>
+      <button class="theme-btn" id="theme-btn" title="Toggle theme">☀️</button>
+      <button class="signout-btn" id="signout-btn">sign out</button>
+    </nav>
+
+    <!-- NOTES -->
+    <div class="panel glass" id="notes-panel">
+      <aside class="notes-sidebar">
+        <div class="sidebar-head">
+          <span class="sidebar-head-label">notes</span>
+          <button class="head-btn" id="btn-new-note">+ note</button>
+          <button class="head-btn" id="btn-new-folder">+ folder</button>
+        </div>
+        <div class="folder-tree" id="folder-tree"></div>
+      </aside>
+      <main class="notes-main glass" id="notes-editor" style="display:none;">
+        <input type="text" class="note-title-input" id="note-title" placeholder="untitled" />
+        <textarea class="note-body-input" id="note-body" placeholder="start writing..."></textarea>
+        <div class="editor-bar">
+          <span class="editor-meta" id="note-meta"></span>
+          <button class="danger-btn" id="del-note-btn">delete note</button>
+        </div>
+      </main>
+      <div class="empty" id="notes-empty" style="flex:1;">
+        <div class="empty-icon">📝</div>
+        <div>create a note or folder to get started</div>
+        <div style="font-size:0.7rem;margin-top:4px;opacity:0.5;">right-click any folder for options</div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div class="panel glass" id="tasks-panel">
+      <div class="tasks-wrap">
+        <span class="section-title">tasks</span>
+        <div class="add-row">
+          <input type="text" class="input" id="task-input" placeholder="add a task..." />
+          <button class="btn" id="add-task-btn">add</button>
+        </div>
+        <span class="section-label">active</span>
+        <div class="task-list" id="active-list"></div>
+        <span class="section-label" id="done-label" style="display:none;">done</span>
+        <div class="task-list" id="done-list"></div>
+      </div>
+    </div>
+
+    <!-- TRACKER -->
+    <div class="panel active glass" id="tracker-panel">
+      <div class="tracker-wrap">
+        <span class="section-title">tracker</span>
+        <div class="tracker-grid" id="tracker-grid"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TRACKER MODAL -->
+<div class="modal-wrap" id="tracker-modal">
+  <div class="glass modal">
+    <h3>new tracker</h3>
+    <input type="text" class="input" id="tracker-name" placeholder="e.g. water, reading, gym" style="margin-bottom:0" />
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modal-cancel">cancel</button>
+      <button class="btn" id="modal-confirm">add</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="glass ctx-menu" id="ctx-menu"></div>
+
+<script>
+// ── STORAGE ──────────────────────────────────────────────────
+const S = {
+  get: (k, d = null) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+
+// ── THEME ─────────────────────────────────────────────────────
+const Theme = {
+  isLight: () => document.body.classList.contains('light'),
+  toggle() {
+    document.body.classList.toggle('light');
+    S.set('_theme', this.isLight() ? 'light' : 'dark');
+    this.updateBtn();
+  },
+  updateBtn() {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = this.isLight() ? '🌙' : '☀️';
+  },
+};
+Theme.updateBtn();
+
+// ── AUTH ─────────────────────────────────────────────────────
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const Auth = {
+  isSetup:    () => !!S.get('_pw'),
+  setup:      async (pw) => S.set('_pw', await sha256(pw)),
+  check:      async (pw) => (await sha256(pw)) === S.get('_pw'),
+  isLoggedIn: () => sessionStorage.getItem('_ok') === '1',
+  login:      () => sessionStorage.setItem('_ok', '1'),
+  logout:     () => { sessionStorage.removeItem('_ok'); location.reload(); },
+};
+
+// ── SCREEN NAVIGATION ─────────────────────────────────────────
+function showHome() {
+  document.getElementById('home-screen').classList.remove('hidden');
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.add('hidden');
+}
+function showLogin() {
+  document.getElementById('home-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+}
+function showApp() {
+  document.getElementById('home-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app-screen').classList.remove('hidden');
+  initModules();
+}
+
+let modulesReady = false;
+function initModules() {
+  if (modulesReady) return;
+  modulesReady = true;
+  Notes.init();
+  Tasks.init();
+  Tracker.init();
+}
+
+// Home enter button
+document.getElementById('home-enter-btn').addEventListener('click', () => {
+  if (Auth.isLoggedIn()) showApp();
+  else showLogin();
+});
+
+// Nav home button
+document.getElementById('nav-home-btn').addEventListener('click', showHome);
+
+// Theme toggle
+document.getElementById('theme-btn').addEventListener('click', () => Theme.toggle());
+
+// ── LOGIN ─────────────────────────────────────────────────────
+const pwInput    = document.getElementById('pw-input');
+const loginBtn   = document.getElementById('login-btn');
+const loginSub   = document.getElementById('login-sub');
+const loginError = document.getElementById('login-error');
+
+if (!Auth.isSetup()) {
+  loginSub.textContent = 'set a password to get started';
+  loginBtn.textContent = 'set password';
+}
+
+async function tryLogin() {
+  const pw = pwInput.value.trim();
+  if (!pw) return;
+  if (!Auth.isSetup()) {
+    if (pw.length < 4) return setMsg('use at least 4 characters', true);
+    await Auth.setup(pw);
+    loginSub.textContent = 'enter your password';
+    loginBtn.textContent = 'unlock';
+    pwInput.value = '';
+    setMsg('password saved — log in now', false);
+    return;
+  }
+  if (await Auth.check(pw)) { Auth.login(); showApp(); }
+  else setMsg('wrong password', true);
+}
+
+function setMsg(msg, isError) {
+  loginError.style.color = isError ? 'var(--danger)' : 'var(--accent)';
+  loginError.textContent = msg;
+  if (isError) {
+    const card = document.querySelector('.login-card');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  }
+}
+
+loginBtn.addEventListener('click', tryLogin);
+pwInput.addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+document.getElementById('login-back-btn').addEventListener('click', showHome);
+document.getElementById('signout-btn').addEventListener('click', Auth.logout);
+
+// ── PASSWORD EYE TOGGLE ───────────────────────────────────────
+document.getElementById('pw-eye').addEventListener('click', () => {
+  const isHidden = pwInput.type === 'password';
+  pwInput.type = isHidden ? 'text' : 'password';
+  document.getElementById('eye-open').style.display   = isHidden ? 'none'  : '';
+  document.getElementById('eye-closed').style.display = isHidden ? ''      : 'none';
+  pwInput.focus();
+});
+
+// ── NAV TABS ─────────────────────────────────────────────────
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab + '-panel').classList.add('active');
+  });
+});
+
+// ── CONTEXT MENU ─────────────────────────────────────────────
+const CtxMenu = {
+  el: document.getElementById('ctx-menu'),
+  show(x, y, items) {
+    this.el.innerHTML = '';
+    items.forEach(item => {
+      if (item === 'divider') {
+        const d = document.createElement('div'); d.className = 'ctx-divider'; this.el.appendChild(d);
+      } else {
+        const el = document.createElement('div');
+        el.className = 'ctx-item' + (item.danger ? ' ctx-danger' : '');
+        el.textContent = item.label;
+        el.addEventListener('mousedown', e => e.stopPropagation());
+        el.addEventListener('click', e => { e.stopPropagation(); this.hide(); item.action(); });
+        this.el.appendChild(el);
+      }
+    });
+    this.el.style.display = 'block';
+    this.el.style.left = x + 'px';
+    this.el.style.top  = y + 'px';
+    requestAnimationFrame(() => {
+      const r = this.el.getBoundingClientRect();
+      if (r.right  > window.innerWidth)  this.el.style.left = (x - r.width)  + 'px';
+      if (r.bottom > window.innerHeight) this.el.style.top  = (y - r.height) + 'px';
+    });
+  },
+  hide() { this.el.style.display = 'none'; },
+};
+document.addEventListener('click',   () => CtxMenu.hide());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') CtxMenu.hide(); });
+
+// ── NOTES ────────────────────────────────────────────────────
+const Notes = {
+  notes: [], folders: [], currentNote: null, saveTimer: null,
+
+  init() {
+    this.notes   = S.get('notes',   []);
+    this.folders = S.get('folders', []);
+    this.notes.forEach(n => { if (!('folderId' in n)) n.folderId = null; });
+    this.renderSidebar();
+    this.setupEditor();
+    document.getElementById('btn-new-note').addEventListener('click',   () => this.newNote(null));
+    document.getElementById('btn-new-folder').addEventListener('click', () => this.newFolder(null));
+    document.getElementById('del-note-btn').addEventListener('click',   () => this.deleteNote(this.currentNote));
+  },
+
+  findFolder(id, tree = this.folders) {
+    for (const f of tree) {
+      if (f.id === id) return f;
+      const r = this.findFolder(id, f.children);
+      if (r) return r;
+    }
+    return null;
+  },
+  removeFolder(id, tree = this.folders) {
+    const i = tree.findIndex(f => f.id === id);
+    if (i >= 0) { tree.splice(i, 1); return true; }
+    return tree.some(f => this.removeFolder(id, f.children));
+  },
+  subtreeIds(folder) {
+    return [folder.id, ...folder.children.flatMap(c => this.subtreeIds(c))];
+  },
+
+  renderSidebar() {
+    const tree = document.getElementById('folder-tree');
+    tree.innerHTML = '';
+    this.renderLevel(tree, this.folders, null, 0);
+  },
+  renderLevel(container, folders, parentFolderId, depth) {
+    const indent = 6 + depth * 14;
+    folders.forEach(folder => {
+      container.appendChild(this.makeFolderRow(folder, indent));
+      if (folder.expanded) {
+        const sub = document.createElement('div');
+        this.renderLevel(sub, folder.children, folder.id, depth + 1);
+        container.appendChild(sub);
+      }
+    });
+    this.notes
+      .filter(n => n.folderId === parentFolderId)
+      .sort((a, b) => b.updated - a.updated)
+      .forEach(note => container.appendChild(this.makeNoteRow(note, indent)));
+  },
+
+  makeFolderRow(folder, indent) {
+    const row = document.createElement('div');
+    row.className = 'folder-row'; row.style.paddingLeft = indent + 'px'; row.dataset.folderId = folder.id;
+    const toggle  = document.createElement('span'); toggle.className = 'f-toggle'; toggle.textContent = folder.expanded ? '▾' : '▸';
+    const icon    = document.createElement('span'); icon.className   = 'f-icon';   icon.textContent   = folder.expanded ? '📂' : '📁';
+    const name    = document.createElement('span'); name.className   = 'f-name';   name.textContent   = folder.name;
+    const actions = document.createElement('div');  actions.className = 'f-actions';
+    const addBtn  = document.createElement('button'); addBtn.className = 'f-btn'; addBtn.textContent = '+ note'; addBtn.title = 'New note in folder';
+    addBtn.addEventListener('click', e => { e.stopPropagation(); this.newNote(folder.id); });
+    const moreBtn = document.createElement('button'); moreBtn.className = 'f-btn'; moreBtn.textContent = '···'; moreBtn.title = 'Folder options';
+    moreBtn.addEventListener('click', e => { e.stopPropagation(); this.showFolderCtx(e.clientX, e.clientY, folder); });
+    actions.append(addBtn, moreBtn);
+    row.append(toggle, icon, name, actions);
+    row.addEventListener('click', () => { folder.expanded = !folder.expanded; this.saveAll(); this.renderSidebar(); });
+    row.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); this.showFolderCtx(e.clientX, e.clientY, folder); });
+    return row;
+  },
+
+  makeNoteRow(note, indent) {
+    const row    = document.createElement('div'); row.className = 'note-row' + (note.id === this.currentNote ? ' active' : ''); row.style.paddingLeft = indent + 'px'; row.dataset.noteId = note.id;
+    const bullet = document.createElement('span'); bullet.className = 'n-bullet'; bullet.textContent = '·';
+    const title  = document.createElement('span'); title.className  = 'n-title';  title.textContent  = note.title || 'untitled';
+    const del    = document.createElement('button'); del.className  = 'n-del';    del.textContent    = '✕';
+    del.addEventListener('click', e => { e.stopPropagation(); this.deleteNote(note.id); });
+    row.append(bullet, title, del);
+    row.addEventListener('click', () => this.openNote(note.id));
+    return row;
+  },
+
+  showFolderCtx(x, y, folder) {
+    CtxMenu.show(x, y, [
+      { label: 'New note here', action: () => this.newNote(folder.id) },
+      { label: 'New subfolder', action: () => this.newFolder(folder.id) },
+      'divider',
+      { label: 'Rename',        action: () => this.startRename(folder.id) },
+      { label: 'Delete folder', action: () => this.confirmDeleteFolder(folder), danger: true },
+    ]);
+  },
+
+  newFolder(parentId) {
+    const folder = { id: 'f' + Date.now(), name: 'New Folder', expanded: true, children: [] };
+    if (parentId === null) { this.folders.push(folder); }
+    else { const p = this.findFolder(parentId); if (p) { p.children.push(folder); p.expanded = true; } }
+    this.saveAll(); this.renderSidebar();
+    setTimeout(() => this.startRename(folder.id), 30);
+  },
+
+  startRename(folderId) {
+    const row = document.querySelector(`[data-folder-id="${folderId}"]`);
+    if (!row) return;
+    const nameSpan = row.querySelector('.f-name'); if (!nameSpan) return;
+    const folder = this.findFolder(folderId); if (!folder) return;
+    const input = document.createElement('input');
+    input.className = 'rename-input'; input.value = folder.name;
+    nameSpan.replaceWith(input); input.focus(); input.select();
+    let committed = false;
+    const commit = () => {
+      if (committed) return; committed = true;
+      folder.name = input.value.trim() || folder.name;
+      this.saveAll(); this.renderSidebar();
+    };
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter')  { e.preventDefault(); commit(); }
+      if (e.key === 'Escape') { committed = true; this.renderSidebar(); }
+    });
+  },
+
+  confirmDeleteFolder(folder) {
+    const ids = this.subtreeIds(folder);
+    const n   = this.notes.filter(x => ids.includes(x.folderId)).length;
+    const msg = n > 0 ? `Delete "${folder.name}" and ${n} note${n !== 1 ? 's' : ''} inside?` : `Delete folder "${folder.name}"?`;
+    if (confirm(msg)) this.deleteFolder(folder.id);
+  },
+
+  deleteFolder(folderId) {
+    const folder = this.findFolder(folderId); if (!folder) return;
+    const ids = this.subtreeIds(folder);
+    this.notes = this.notes.filter(n => !ids.includes(n.folderId));
+    if (this.currentNote && !this.notes.find(n => n.id === this.currentNote)) {
+      this.currentNote = null;
+      document.getElementById('notes-editor').style.display = 'none';
+      document.getElementById('notes-empty').style.display  = 'flex';
+    }
+    this.removeFolder(folderId); this.saveAll(); this.renderSidebar();
+  },
+
+  newNote(folderId) {
+    if (folderId) { const f = this.findFolder(folderId); if (f) f.expanded = true; }
+    const note = { id: Date.now(), title: '', body: '', updated: Date.now(), folderId };
+    this.notes.unshift(note); this.saveAll(); this.renderSidebar();
+    this.openNote(note.id);
+    setTimeout(() => document.getElementById('note-title').focus(), 30);
+  },
+
+  openNote(id) {
+    this.currentNote = id;
+    const note = this.notes.find(n => n.id === id); if (!note) return;
+    document.getElementById('note-title').value      = note.title;
+    document.getElementById('note-body').value       = note.body;
+    document.getElementById('note-meta').textContent = 'saved ' + timeAgo(note.updated);
+    document.getElementById('notes-editor').style.display = 'flex';
+    document.getElementById('notes-empty').style.display  = 'none';
+    document.querySelectorAll('.note-row').forEach(el => el.classList.toggle('active', +el.dataset.noteId === id));
+  },
+
+  deleteNote(id) {
+    if (!id) return;
+    this.notes = this.notes.filter(n => n.id !== id);
+    if (this.currentNote === id) {
+      this.currentNote = null;
+      document.getElementById('notes-editor').style.display = 'none';
+      document.getElementById('notes-empty').style.display  = 'flex';
+    }
+    this.saveAll(); this.renderSidebar();
+  },
+
+  setupEditor() {
+    const queue = () => { clearTimeout(this.saveTimer); this.saveTimer = setTimeout(() => this.commitNote(), 700); };
+    document.getElementById('note-title').addEventListener('input', queue);
+    document.getElementById('note-body').addEventListener('input',  queue);
+  },
+
+  commitNote() {
+    const note = this.notes.find(n => n.id === this.currentNote); if (!note) return;
+    note.title = document.getElementById('note-title').value;
+    note.body  = document.getElementById('note-body').value;
+    note.updated = Date.now();
+    this.saveAll(); this.renderSidebar();
+    document.getElementById('note-meta').textContent = 'saved ' + timeAgo(note.updated);
+  },
+
+  saveAll() { S.set('notes', this.notes); S.set('folders', this.folders); },
+};
+
+// ── TASKS ────────────────────────────────────────────────────
+const Tasks = {
+  data: [],
+  init() {
+    this.data = S.get('tasks', []);
+    this.render();
+    document.getElementById('add-task-btn').addEventListener('click', () => this.add());
+    document.getElementById('task-input').addEventListener('keydown', e => { if (e.key === 'Enter') this.add(); });
+  },
+  add() {
+    const input = document.getElementById('task-input'), text = input.value.trim(); if (!text) return;
+    this.data.unshift({ id: Date.now(), text, done: false }); input.value = ''; this.save(); this.render();
+  },
+  toggle(id) { const t = this.data.find(t => t.id === id); if (t) t.done = !t.done; this.save(); this.render(); },
+  remove(id) { this.data = this.data.filter(t => t.id !== id); this.save(); this.render(); },
+  render() {
+    const aEl = document.getElementById('active-list'), dEl = document.getElementById('done-list'), lbl = document.getElementById('done-label');
+    aEl.innerHTML = dEl.innerHTML = '';
+    this.data.filter(t => !t.done).forEach(t => aEl.appendChild(this.makeItem(t)));
+    this.data.filter(t =>  t.done).forEach(t =>  dEl.appendChild(this.makeItem(t)));
+    lbl.style.display = this.data.some(t => t.done) ? '' : 'none';
+  },
+  makeItem(task) {
+    const el = document.createElement('div'); el.className = 'task-item' + (task.done ? ' done' : '');
+    el.innerHTML = `<div class="task-check"><span class="check-icon">✓</span></div><span class="task-text">${esc(task.text)}</span><button class="icon-btn">✕</button>`;
+    el.querySelector('.task-check').addEventListener('click', () => this.toggle(task.id));
+    el.querySelector('.icon-btn').addEventListener('click',   () => this.remove(task.id));
+    return el;
+  },
+  save() { S.set('tasks', this.data); },
+};
+
+// ── TRACKER ──────────────────────────────────────────────────
+const Tracker = {
+  data: [],
+  init() {
+    this.data = S.get('trackers', []);
+    this.render();
+    document.getElementById('tracker-modal').addEventListener('click', e => { if (e.target === e.currentTarget) this.closeModal(); });
+    document.getElementById('modal-cancel').addEventListener('click',  () => this.closeModal());
+    document.getElementById('modal-confirm').addEventListener('click', () => this.addTracker());
+    document.getElementById('tracker-name').addEventListener('keydown', e => { if (e.key === 'Enter') this.addTracker(); });
+  },
+  today() { return new Date().toISOString().slice(0, 10); },
+  streak(t) {
+    const logs = t.logs || []; let n = 0; const d = new Date();
+    while (true) { const k = d.toISOString().slice(0,10); if (logs.includes(k)) { n++; d.setDate(d.getDate()-1); } else break; }
+    return n;
+  },
+  last7(t) {
+    const logs = t.logs || [];
+    return Array.from({length:7},(_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); const date=d.toISOString().slice(0,10); return {done:logs.includes(date),isToday:i===6}; });
+  },
+  toggleToday(id) {
+    const t = this.data.find(t=>t.id===id); if (!t) return;
+    t.logs = t.logs||[]; const today=this.today(), idx=t.logs.indexOf(today);
+    if (idx>=0) t.logs.splice(idx,1); else t.logs.push(today);
+    this.save(); this.render();
+  },
+  remove(id)   { this.data=this.data.filter(t=>t.id!==id); this.save(); this.render(); },
+  openModal()  { document.getElementById('tracker-modal').classList.add('open'); document.getElementById('tracker-name').value=''; setTimeout(()=>document.getElementById('tracker-name').focus(),80); },
+  closeModal() { document.getElementById('tracker-modal').classList.remove('open'); },
+  addTracker() {
+    const name=document.getElementById('tracker-name').value.trim(); if (!name) return;
+    this.data.push({id:Date.now(),name,logs:[]}); this.save(); this.render(); this.closeModal();
+  },
+  render() {
+    const grid = document.getElementById('tracker-grid'); grid.innerHTML = '';
+    this.data.forEach(t => {
+      const today=this.today(), checked=(t.logs||[]).includes(today), streak=this.streak(t), dots=this.last7(t);
+      const card = document.createElement('div'); card.className = 'tracker-card';
+      card.innerHTML = `
+        <div class="tc-header"><span class="tc-name">${esc(t.name)}</span><button class="tc-delete">✕</button></div>
+        <div class="tc-dots">${dots.map(d=>`<div class="dot${d.done?' done':''}${d.isToday?' today':''}"></div>`).join('')}</div>
+        <div class="tc-streak">streak: <strong>${streak} day${streak!==1?'s':''}</strong></div>
+        <button class="tc-btn${checked?' checked':''}">${checked?'✓ done today':'mark done today'}</button>`;
+      card.querySelector('.tc-delete').addEventListener('click', ()=>this.remove(t.id));
+      card.querySelector('.tc-btn').addEventListener('click',    ()=>this.toggleToday(t.id));
+      grid.appendChild(card);
+    });
+    const addBtn = document.createElement('button'); addBtn.className='add-tracker-btn'; addBtn.textContent='+ add tracker';
+    addBtn.addEventListener('click', ()=>this.openModal()); grid.appendChild(addBtn);
+  },
+  save() { S.set('trackers', this.data); },
+};
+
+// ── UTILS ────────────────────────────────────────────────────
+function esc(s)    { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function timeAgo(ts) {
+  const d = Date.now()-ts;
+  if (d<60000)    return 'just now';
+  if (d<3600000)  return Math.floor(d/60000)+'m ago';
+  if (d<86400000) return Math.floor(d/3600000)+'h ago';
+  return Math.floor(d/86400000)+'d ago';
+}
+
+// ── PLANET CANVAS ─────────────────────────────────────────────
+(function initPlanet() {
+  const canvas = document.getElementById('planet-canvas');
+  const ctx    = canvas.getContext('2d');
+  let stars = [], angle = 0, raf;
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+    stars = Array.from({length: 180}, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.1 + 0.1,
+      a: Math.random() * 0.75 + 0.25,
+    }));
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function draw() {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Stars
+    stars.forEach(s => {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+      ctx.fill();
+    });
+
+    // Planet center
+    const cx = W * 0.5, cy = H * 0.5;
+    const r  = Math.min(W, H) * 0.27;
+
+    // Atmosphere glow (outer)
+    const glow = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.7);
+    glow.addColorStop(0,   'rgba(70,110,255,0.16)');
+    glow.addColorStop(0.5, 'rgba(60,90,220,0.06)');
+    glow.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(cx, cy, r * 1.7, 0, Math.PI * 2);
+    ctx.fillStyle = glow; ctx.fill();
+
+    // Planet body
+    const body = ctx.createRadialGradient(cx - r*0.32, cy - r*0.32, 0, cx, cy, r);
+    body.addColorStop(0,    '#5b7de8');
+    body.addColorStop(0.28, '#2b4fc8');
+    body.addColorStop(0.6,  '#0f2060');
+    body.addColorStop(1,    '#000510');
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = body; ctx.fill();
+
+    // Rotating surface bands (clipped)
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    ctx.translate(cx, cy); ctx.rotate(angle); ctx.translate(-cx, -cy);
+    [
+      {y: -r*0.58, h: r*0.17, a: 0.045},
+      {y: -r*0.28, h: r*0.13, a: 0.06},
+      {y:  r*0.06, h: r*0.20, a: 0.05},
+      {y:  r*0.45, h: r*0.13, a: 0.035},
+    ].forEach(b => {
+      const g = ctx.createLinearGradient(cx-r, cy+b.y, cx+r, cy+b.y);
+      g.addColorStop(0,   `rgba(100,155,255,0)`);
+      g.addColorStop(0.5, `rgba(100,155,255,${b.a})`);
+      g.addColorStop(1,   `rgba(100,155,255,0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(cx-r*1.2, cy+b.y-b.h*0.5, r*2.4, b.h);
+    });
+    ctx.restore();
+
+    // Shadow (dark side overlay)
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    const shadow = ctx.createRadialGradient(cx+r*0.45, cy+r*0.35, 0, cx+r*0.45, cy+r*0.35, r*1.3);
+    shadow.addColorStop(0,   'rgba(0,0,0,0.88)');
+    shadow.addColorStop(0.55,'rgba(0,0,0,0.35)');
+    shadow.addColorStop(1,   'rgba(0,0,0,0)');
+    ctx.fillStyle = shadow; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+
+    angle += 0.0011;
+    raf = requestAnimationFrame(draw);
+  }
+
+  // Only run animation while home screen is visible
+  const homeScreen = document.getElementById('home-screen');
+  const observer = new MutationObserver(() => {
+    if (homeScreen.classList.contains('hidden')) {
+      cancelAnimationFrame(raf);
+    } else {
+      cancelAnimationFrame(raf);
+      draw();
+    }
+  });
+  observer.observe(homeScreen, { attributes: true, attributeFilter: ['class'] });
+  draw();
+})();
+
+// ── INIT ──────────────────────────────────────────────────────
+if (Auth.isLoggedIn()) showApp();
+else showHome();
+</script>
+</body>
+</html>
